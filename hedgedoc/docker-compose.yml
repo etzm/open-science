@@ -1,0 +1,48 @@
+version: "3"
+
+services:
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: hedgedoc
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: hedgedoc
+    volumes:
+      - database:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - backend
+
+  hedgedoc:
+    image: quay.io/hedgedoc/hedgedoc:1.10.7
+    environment:
+      CMD_DB_URL: postgres://hedgedoc:${DB_PASSWORD}@database:5432/hedgedoc
+      CMD_DOMAIN: ${HEDGEDOC_DOMAIN}
+      CMD_PROTOCOL_USESSL: ${HEDGEDOC_USE_SSL:-true}
+      CMD_URL_ADDPORT: ${HEDGEDOC_URL_ADDPORT:-false}
+      CMD_SESSION_SECRET: ${SESSION_SECRET}
+      CMD_ALLOW_ANONYMOUS: ${ALLOW_ANONYMOUS:-false}
+      CMD_ALLOW_ANONYMOUS_EDITS: ${ALLOW_ANONYMOUS_EDITS:-false}
+      CMD_ALLOW_EMAIL_REGISTER: ${ALLOW_EMAIL_REGISTER:-true}
+      CMD_EMAIL: ${ALLOW_EMAIL_LOGIN:-true}
+      CMD_ALLOW_FREEURL: true
+      CMD_DEFAULT_PERMISSION: editable
+      # GitHub OAuth
+      CMD_GITHUB_CLIENTID: ${GITHUB_CLIENT_ID}
+      CMD_GITHUB_CLIENTSECRET: ${GITHUB_CLIENT_SECRET}
+    volumes:
+      - uploads:/hedgedoc/public/uploads
+    ports:
+      - "${HEDGEDOC_PORT:-3000}:3000"
+    restart: unless-stopped
+    depends_on:
+      - database
+    networks:
+      - backend
+
+volumes:
+  database:
+  uploads:
+
+networks:
+  backend:
